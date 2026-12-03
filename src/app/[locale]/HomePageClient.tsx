@@ -117,7 +117,6 @@ export default function HomePageClient({ home, locale, articles, recentArticles 
                       {article.metadata.badge && <Badge variant="secondary">{article.metadata.badge}</Badge>}
                     </div>
                     <h3 className="mt-4 text-lg font-bold text-foreground group-hover:text-[hsl(var(--nav-theme))]">{article.metadata.title}</h3>
-                    <p className="mt-2 text-sm leading-6 text-muted-foreground line-clamp-3">{article.metadata.description}</p>
                   </Link>
                 );
               })}

@@ -6,7 +6,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://vaporettomeaning.wiki";
 
   // Static paths that always exist
-  const staticPaths = ["/", "/guide", "/venice", "/comparisons", "/faq", "/privacy-policy", "/terms-of-service", "/copyright", "/about"];
+  const staticPaths = ["/", "/guide", "/venice", "/comparisons", "/faq"];
 
   // Dynamic paths: scan actual MDX content files
   const contentPaths = await getAllContentPaths("en");
@@ -14,10 +14,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const paths = [...staticPaths, ...dynamicPaths];
 
-  return routing.locales.flatMap((locale) =>
+  return ["en"].flatMap((locale) =>
     paths.map((path) => ({
-      url: `${siteUrl}${locale === "en" ? "" : `/${locale}`}${path === "/" ? "" : path}`,
-      lastModified: new Date(),
+      url: `${siteUrl}${locale === "en" ? "" : `/${locale}`}${path === "/" ? "/" : path}`,
+      lastModified: new Date("2026-12-03T00:00:00Z"),
       changeFrequency: path === "/" ? ("daily" as const) : ("weekly" as const),
       priority: path === "/" ? 1 : path === "/guide" ? 0.8 : 0.6,
     })),

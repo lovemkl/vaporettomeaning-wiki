@@ -39,16 +39,18 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: L
     const ct = slug[0];
     const ctTitle = ct.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
     const ctMessages = (messages as unknown as Record<string, Record<string, string>>)[ct];
-    const title = ctMessages?.overviewTitle || `${ctTitle} — Vaporetto Meaning`;
+    const customTitles: Record<string, string> = { guide: "Vaporetto Guides: How to Ride, Etymology & History", venice: "Venice Vaporetto Guide: Routes, Tickets & Visitor Tips" };
+    const title = customTitles[ct] || ctMessages?.overviewTitle || `${ctTitle} — Vaporetto Meaning`;
     const description = ctMessages?.overviewDescription || `Browse all ${ctTitle.toLowerCase()} for the vaporetto meaning and Venice waterbus guide.`;
-    return { title, description, alternates: { canonical: `/${ct}`, languages: languageAlternates(`/${ct}`) }, openGraph: { title, description, url: `${siteUrl}/${ct}`, images: [`${siteUrl}/images/hero.webp`] } };
+    return { title, description, alternates: { canonical: `/${ct}`, languages: { en: `/${ct}`, "x-default": `/${ct}` } }, openGraph: { title, description, url: `${siteUrl}/${ct}`, images: [`${siteUrl}/images/hero.webp`] } };
   }
   const [contentType, ...articleSlug] = slug;
   const item = await getContent(contentType, articleSlug, locale);
   if (!item) return { title: "Not Found" };
   const pathname = `/${contentType}/${articleSlug.join("/")}`;
   const image = item.metadata.image?.startsWith("http") ? item.metadata.image : `${siteUrl}${item.metadata.image ?? "/images/hero.webp"}`;
-  return { title: `${item.metadata.title} — Vaporetto Meaning`, description: item.metadata.description, alternates: { canonical: pathname, languages: languageAlternates(pathname) }, openGraph: { type: "article", title: item.metadata.title, description: item.metadata.description, url: `${siteUrl}${pathname}`, images: [image] }, twitter: { card: "summary_large_image", images: [image] } };
+  const fullTitle = item.metadata.title.length >= 45 ? item.metadata.title : `${item.metadata.title} — Vaporetto Meaning`;
+  return { title: fullTitle, description: item.metadata.description, alternates: { canonical: pathname, languages: { en: pathname, "x-default": pathname } }, openGraph: { type: "article", title: item.metadata.title, description: item.metadata.description, url: `${siteUrl}${pathname}`, images: [image] }, twitter: { card: "summary_large_image", images: [image] } };
 }
 
 export default async function SlugPage({ params }: { params: Promise<{ locale: Locale; slug: string[] }> }) {
@@ -91,7 +93,7 @@ async function DetailPage({ locale, contentType, slug, navGroups }: { locale: Lo
 async function ArticleCards({ locale, contentType, currentSlug, relatedLabel }: { locale: string; contentType: string; currentSlug: string; relatedLabel: string }) {
   // 动态获取同分类其他文章（排除当前文章）
   const allItems = await getAllContent(contentType, locale as Locale);
-  const related = allItems.filter((item) => item.slug !== currentSlug).slice(0, 4);
+  const related = allItems.filter((item) => item.slug !== currentSlug).slice(0, 6);
 
   if (related.length === 0) return null;
 

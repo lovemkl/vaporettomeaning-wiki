@@ -14,6 +14,12 @@ const withMDX = createMDX({
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
+  async redirects() {
+    return [
+      { source: "/:locale(es|pt|de)", destination: "/", permanent: true },
+      { source: "/:locale(es|pt|de)/:path*", destination: "/:path*", permanent: true },
+    ];
+  },
   pageExtensions: ["ts", "tsx", "js", "jsx", "md", "mdx"],
   allowedDevOrigins: ["*.preview.same-app.com"],
   images: {
