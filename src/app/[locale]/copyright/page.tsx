@@ -1,3 +1,27 @@
+import type { Metadata } from "next";
+import { routing } from "@/i18n/routing";
+
+function localizePath(path: string, locale: string) {
+  return locale === routing.defaultLocale ? path : `/${locale}${path}`;
+}
+
+function languageAlternates(path: string) {
+  return Object.fromEntries([...routing.locales.map((locale) => [locale, localizePath(path, locale)]), ["x-default", localizePath(path, routing.defaultLocale)]]);
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const canonical = localizePath("/copyright", locale);
+  return {
+    title: { absolute: "Copyright | Vaporetto Meaning" },
+    description: "Read the ownership notice for game content and related media, this wiki's unofficial status, and how to raise a rights concern.",
+    alternates: {
+      canonical,
+      languages: languageAlternates("/copyright"),
+    },
+  };
+}
+
 import { LegalPage } from "@/components/legal-page";
 
 export default function CopyrightPage() {
