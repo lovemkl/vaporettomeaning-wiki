@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import { AdBanner } from "./AdBanner";
 
 /**
@@ -10,6 +12,15 @@ import { AdBanner } from "./AdBanner";
  * - calc 定位贴住 896px 内容宽（max-w-7xl 主栏网格的实际内容带）外沿
  */
 export function SidebarAds({ leftKey, rightKey }: { leftKey?: string; rightKey?: string }) {
+  const [desktop, setDesktop] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1280px)");
+    const update = () => setDesktop(media.matches);
+    update(); media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  if (!desktop) return null;
+
   const left = leftKey && leftKey !== "0" ? leftKey : "";
   const right = rightKey && rightKey !== "0" ? rightKey : "";
   if (!left && !right) return null;

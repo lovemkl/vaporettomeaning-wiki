@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return {
     metadataBase: new URL(siteUrl),
     icons: { icon: "/favicon.ico", apple: "/apple-touch-icon.png" },
-    manifest: "/site.webmanifest",
+    manifest: "/manifest.json",
     title: { default: "Vaporetto Meaning", template: "%s" },
     description: "What vaporetto means — the Venice waterbus explained: definition, etymology, history, routes, tickets, comparisons and how to ride.",
     openGraph: { type: "website", locale, url: siteUrl, siteName: "Vaporetto Meaning", images: [{ url: image }] },
