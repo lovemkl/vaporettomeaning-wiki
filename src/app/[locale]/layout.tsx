@@ -9,6 +9,7 @@ import { ThemeProvider } from "next-themes";
 import { THEME_INITIALIZER, THEME_SETTINGS } from "@/lib/theme-initializer";
 import { JsonLd, SiteFooter, SiteHeader } from "@/components/site";
 import { SidebarAds } from "@/components/ads/SidebarAds";
+import { DismissibleStickyBanner } from "@/components/ads/DismissibleStickyBanner";
 import { routing } from "@/i18n/routing";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
@@ -68,6 +69,8 @@ export default async function LocaleLayout({ children, params }: { children: Rea
               <script async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_ID}`} crossOrigin="anonymous" />
             </>)}
             <SidebarAds leftKey={AD_SIDEBAR_LEFT} rightKey={AD_SIDEBAR_RIGHT} />
+            {/* 迁移站的 .env.production 里这个广告位有两种命名，两个都认 */}
+            <DismissibleStickyBanner adKey={process.env.NEXT_PUBLIC_AD_MOBILE_320X50 || process.env.NEXT_PUBLIC_AD_STICKY_320X50} />
             <SiteHeader locale={locale} />
             {children}
             <SiteFooter locale={locale} />
