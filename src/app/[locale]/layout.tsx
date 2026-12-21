@@ -6,12 +6,13 @@ import { getMessages } from "next-intl/server";
 import { NextIntlClientProvider } from "next-intl";
 import { notFound } from "next/navigation";
 import { ThemeProvider } from "next-themes";
+import { THEME_INITIALIZER, THEME_SETTINGS } from "@/lib/theme-initializer";
 import { JsonLd, SiteFooter, SiteHeader } from "@/components/site";
 import { SidebarAds } from "@/components/ads/SidebarAds";
 import { routing } from "@/i18n/routing";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
-const display = Cinzel({ weight: "400", subsets: ["latin"], variable: "--font-display" });
+const display = Cinzel({ weight: ["400"], subsets: ["latin"], variable: "--font-display" });
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
 const CID = process.env.NEXT_PUBLIC_CLARITY_ID;
@@ -30,13 +31,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const image = `${siteUrl}/images/hero.webp`;
   return {
     metadataBase: new URL(siteUrl),
-    icons: { icon: "/favicon.ico", apple: "/apple-touch-icon.png" },
-    manifest: "/manifest.json",
     title: { default: "Vaporetto Meaning", template: "%s" },
     description: "What vaporetto means — the Venice waterbus explained: definition, etymology, history, routes, tickets, comparisons and how to ride.",
     openGraph: { type: "website", locale, url: siteUrl, siteName: "Vaporetto Meaning", images: [{ url: image }] },
     twitter: { card: "summary_large_image", images: [image] },
-    alternates: { canonical: siteUrl + "/", languages: { en: siteUrl + "/", "x-default": siteUrl + "/" } },
+    alternates: { canonical: siteUrl, languages: { en: siteUrl, es: siteUrl + "/es", pt: siteUrl + "/pt", de: siteUrl + "/de", "x-default": siteUrl } },
   };
 }
 
@@ -55,8 +54,11 @@ export default async function LocaleLayout({ children, params }: { children: Rea
 
   return (
     <html lang={locale} className={`${inter.variable} ${display.variable}`} suppressHydrationWarning>
+      <head>
+        <script id="site-theme-initializer" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: THEME_INITIALIZER }} />
+      </head>
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
-        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
+        <ThemeProvider {...THEME_SETTINGS} scriptProps={{ type: "text/plain" }}>
           <NextIntlClientProvider messages={messages}>
             <JsonLd data={organization} />
             {ADSENSE_ID && ADSENSE_ID !== "0" && (<>
@@ -72,9 +74,8 @@ export default async function LocaleLayout({ children, params }: { children: Rea
 
       {GA_ID && <><Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" /><Script id="ga-init" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}');`}</Script></>}
       {CID && <Script id="clarity" strategy="afterInteractive">{`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${CID}");`}</Script>}
-      {AD_KEY && <div id={`container-${AD_KEY}`} className="container max-w-2xl mx-auto my-6 min-h-[90px]" />}
-      {AD_KEY && <Script id="ad-native" strategy="afterInteractive" src={`https://bauval.org/21/${AD_KEY}`} data-cfasync="false" />}
-      {process.env.NEXT_PUBLIC_AD_SOCIALBAR && <Script id="ad-socialbar" strategy="afterInteractive" src={`https://bauval.org/14/${process.env.NEXT_PUBLIC_AD_SOCIALBAR}`} data-cfasync="false" />}
+      {AD_KEY && <div id="ad-native-hero" className="container max-w-2xl mx-auto my-6 min-h-[90px]" />}
+      {AD_KEY && <Script id="ad-native" strategy="afterInteractive">{`(function(){var s=document.createElement('script');s.type='text/javascript';s.async=true;s.src="https://pl31197087.profitableratecpmnetwork.com/${AD_KEY}/invoke.js";var c=document.getElementById('ad-native-hero');if(c)c.appendChild(s);})();`}</Script>}
     </body>
     </html>
   );
