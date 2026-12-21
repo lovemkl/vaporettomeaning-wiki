@@ -12,7 +12,7 @@ import { SidebarAds } from "@/components/ads/SidebarAds";
 import { routing } from "@/i18n/routing";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
-const display = Cinzel({ weight: ["400"], subsets: ["latin"], variable: "--font-display" });
+const display = Cinzel({ weight: "400", subsets: ["latin"], variable: "--font-display" });
 
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
 const CID = process.env.NEXT_PUBLIC_CLARITY_ID;
