@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getMessages } from "next-intl/server";
 import { JsonLd, WikiSidebar } from "@/components/site";
-import { getAllContent, getDynamicNavigation, type ContentItem, CONTENT_TYPES } from "@/lib/content";
+import { getAllContent, getSiteNavigation, type ContentItem, CONTENT_TYPES } from "@/lib/content";
 import { routing, type Locale } from "@/i18n/routing";
 import en from "@/locales/en.json";
 import HomePageClient from "./HomePageClient";
@@ -25,7 +25,7 @@ export default async function LocaleHomePage({ params }: { params: Promise<{ loc
   const { locale } = await params;
   const loc = locale as Locale;
   const messages = (await getMessages({ locale })) as Messages;
-  const navGroups = getDynamicNavigation(loc);
+  const navGroups = await getSiteNavigation(loc);
   const webSite = { "@context": "https://schema.org", "@type": "WebSite", name: "Vaporetto Meaning", url: siteUrl, description: messages.home.meta.description };
   const article = { "@context": "https://schema.org", "@type": "Article", name: "Vaporetto Meaning", description: "Vaporetto meaning: a vaporetto is a motorboat serving as a canal bus in Venice, Italy. The word comes from Italian vapore (steam) plus the diminutive suffix -etto, meaning little steamer. This guide covers the definition, etymology, history, routes, tickets and how to ride Venice's waterbus system.", url: siteUrl, image: `${siteUrl}/images/hero.webp` };
   const faqData = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: messages.home.faq.items.map((item) => ({ "@type": "Question", name: item.question, acceptedAnswer: { "@type": "Answer", text: item.answer } })) };

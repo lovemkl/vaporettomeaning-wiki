@@ -8,9 +8,10 @@ import { notFound } from "next/navigation";
 import { ThemeProvider } from "next-themes";
 import { THEME_INITIALIZER, THEME_SETTINGS } from "@/lib/theme-initializer";
 import { JsonLd, SiteFooter, SiteHeader } from "@/components/site";
+import { getSiteNavigation } from "@/lib/content";
 import { SidebarAds } from "@/components/ads/SidebarAds";
 import { DismissibleStickyBanner } from "@/components/ads/DismissibleStickyBanner";
-import { routing } from "@/i18n/routing";
+import { routing, type Locale } from "@/i18n/routing";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 const display = Cinzel({ weight: "400", subsets: ["latin"], variable: "--font-display" });
@@ -73,7 +74,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
             <DismissibleStickyBanner adKey={process.env.NEXT_PUBLIC_AD_MOBILE_320X50 || process.env.NEXT_PUBLIC_AD_STICKY_320X50} />
             <SiteHeader locale={locale} />
             {children}
-            <SiteFooter locale={locale} />
+            <SiteFooter locale={locale} navGroups={await getSiteNavigation(locale as Locale)} />
           </NextIntlClientProvider>
         </ThemeProvider>
 

@@ -28,7 +28,7 @@ export function findFileBySlug(dir: string, slug: string, basePath: string[] = [
   if (!fs.existsSync(dir)) return null;
   const entries = fs.readdirSync(dir, { withFileTypes: true });
   for (const entry of entries) {
-    const fullPath = path.join(dir, entry.name);
+    const fullPath = safeJoin(dir, entry.name);
     if (entry.isDirectory()) {
       const result = findFileBySlug(fullPath, slug, [...basePath, entry.name]);
       if (result) return result;
@@ -84,6 +84,16 @@ export type ContentData = {
 
 const CONTENT_ROOT = path.join(process.cwd(), "content");
 
+// 由语言、栏目、文章路径拼出来的文件路径必须落在 content/ 目录内
+function safeJoin(base: string, ...segments: string[]): string {
+  const root = path.resolve(CONTENT_ROOT) + path.sep;
+  const target = path.resolve(base, ...segments);
+  if (target !== path.resolve(CONTENT_ROOT) && !target.startsWith(root)) {
+    throw new Error(`path escapes ${CONTENT_ROOT}`);
+  }
+  return target;
+}
+
 /**
  * 从 MDX 源文件中提取 ## 和 ### 标题
  */
@@ -135,7 +145,7 @@ function getSlugsFromDirectory(dir: string, basePath: string[] = []): string[][]
   const paths: string[][] = [];
 
   for (const entry of entries) {
-    const fullPath = path.join(dir, entry.name);
+    const fullPath = safeJoin(dir, entry.name);
     if (entry.isDirectory()) {
       paths.push(...getSlugsFromDirectory(fullPath, [...basePath, entry.name]));
     } else if (entry.name.endsWith(".mdx")) {
@@ -152,11 +162,11 @@ function getSlugsFromDirectory(dir: string, basePath: string[] = []): string[][]
  */
 export async function getAllContent(contentType: string, language: Locale): Promise<ContentItem[]> {
   let readLocale: Locale = language;
-  let contentDir = path.join(CONTENT_ROOT, language, contentType);
+  let contentDir = safeJoin(CONTENT_ROOT, language, contentType);
   if (!fs.existsSync(contentDir)) {
     // 该语言无内容目录时回退英文，避免非英语列表页为空
     readLocale = routing.defaultLocale;
-    contentDir = path.join(CONTENT_ROOT, readLocale, contentType);
+    contentDir = safeJoin(CONTENT_ROOT, readLocale, contentType);
   }
   const slugPaths = getSlugsFromDirectory(contentDir);
 
@@ -190,11 +200,11 @@ export async function getAllContent(contentType: string, language: Locale): Prom
  */
 export async function getContent(contentType: string, slugSegments: string[], language: Locale): Promise<ContentData | null> {
   const currentSlug = slugSegments.join("/");
-  const contentDir = path.join(CONTENT_ROOT, language, contentType);
+  const contentDir = safeJoin(CONTENT_ROOT, language, contentType);
 
   try {
     const realSlug = findFileBySlug(contentDir, currentSlug) || currentSlug;
-    const mdxPath = path.join(contentDir, `${realSlug}.mdx`);
+    const mdxPath = safeJoin(contentDir, `${realSlug}.mdx`);
     const { default: MDXContent, metadata } = await import(
       `../../content/${language}/${contentType}/${realSlug}.mdx`
     );
@@ -212,9 +222,9 @@ export async function getContent(contentType: string, slugSegments: string[], la
     // Fallback 到英文
     if (language !== routing.defaultLocale) {
       try {
-        const enContentDir = path.join(CONTENT_ROOT, routing.defaultLocale, contentType);
+        const enContentDir = safeJoin(CONTENT_ROOT, routing.defaultLocale, contentType);
         const enRealSlug = findFileBySlug(enContentDir, currentSlug) || currentSlug;
-        const enMdxPath = path.join(enContentDir, `${enRealSlug}.mdx`);
+        const enMdxPath = safeJoin(enContentDir, `${enRealSlug}.mdx`);
         const { default: MDXContent, metadata } = await import(
           `../../content/${routing.defaultLocale}/${contentType}/${enRealSlug}.mdx`
         );
@@ -288,9 +298,43 @@ const GROUP_ORDER: string[] = [
  * 扫描 content/<locale>/ 下的所有 MDX 文件，按子目录分组
  * 同时为列表页添加 Overview 入口
  */
+/**
+ * 全站导航（运行时可用）。
+ * getDynamicNavigation 要读 content/ 目录，而 Workers 上没有文件系统，线上会得到没有文章链接的分组：
+ * 侧边栏、目录页里就没有任何文章链接。这里改为从构建期内容清单枚举栏目和文章，标题用 getAllContent() 的 metadata。
+ */
+export async function getSiteNavigation(language: Locale = "en"): Promise<NavGroup[]> {
+  let locale = language;
+  if (!(manifestData as Record<string, Record<string, string[]>>)[locale]) locale = routing.defaultLocale;
+  const manifest = (manifestData as Record<string, Record<string, string[]>>)[locale] || {};
+  const groups = await Promise.all(
+    Object.keys(manifest).map(async (groupSlug): Promise<NavGroup | null> => {
+      // 跳过不在 CONTENT_TYPES 中的栏目，避免生成会 404 的链接
+      if (!CONTENT_TYPES.includes(groupSlug as typeof CONTENT_TYPES[number])) return null;
+      const items = await getAllContent(groupSlug, locale);
+      if (items.length === 0) return null;
+      const overviewLabel = OVERVIEW_LABEL_BY_LOCALE[locale] || "Overview";
+      const links: NavGroup["links"] = [
+        { label: overviewLabel, href: `/${groupSlug}` },
+        ...items.map((item) => ({ label: item.metadata.title, href: `/${groupSlug}/${item.slug}` })),
+      ];
+      const localTitles = GROUP_TITLES_BY_LOCALE[locale] || {};
+      const groupTitle = localTitles[groupSlug] || GROUP_TITLES[groupSlug] || groupSlug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+      return { title: groupTitle, count: items.length, slug: groupSlug, links };
+    }),
+  );
+  const siteGroups = groups.filter((group): group is NavGroup => group !== null);
+  siteGroups.sort((a, b) => {
+    const ai = GROUP_ORDER.indexOf(a.slug);
+    const bi = GROUP_ORDER.indexOf(b.slug);
+    return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
+  });
+  return siteGroups;
+}
+
 export function getDynamicNavigation(language: Locale = "en"): NavGroup[] {
-  let localeDir = path.join(CONTENT_ROOT, language);
-  if (!fs.existsSync(localeDir)) localeDir = path.join(CONTENT_ROOT, routing.defaultLocale);
+  let localeDir = safeJoin(CONTENT_ROOT, language);
+  if (!fs.existsSync(localeDir)) localeDir = safeJoin(CONTENT_ROOT, routing.defaultLocale);
   if (!fs.existsSync(localeDir)) return [];
 
   const entries = fs.readdirSync(localeDir, { withFileTypes: true });
@@ -301,7 +345,7 @@ export function getDynamicNavigation(language: Locale = "en"): NavGroup[] {
     const groupSlug = entry.name;
     // 跳过不在 CONTENT_TYPES 中的目录，避免显示会 404 的导航链接
     if (!CONTENT_TYPES.includes(groupSlug as typeof CONTENT_TYPES[number])) continue;
-    const groupDir = path.join(localeDir, groupSlug);
+    const groupDir = safeJoin(localeDir, groupSlug);
     const slugPaths = getSlugsFromDirectory(groupDir);
 
     if (slugPaths.length === 0) continue;
@@ -316,7 +360,7 @@ export function getDynamicNavigation(language: Locale = "en"): NavGroup[] {
       const mdxFilePath = findFileBySlug(groupDir, articleSlug);
       if (!mdxFilePath) continue;
 
-      const fullPath = path.join(groupDir, `${mdxFilePath}.mdx`);
+      const fullPath = safeJoin(groupDir, `${mdxFilePath}.mdx`);
       let title = segments[segments.length - 1].replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
       let badge: string | undefined;
 
@@ -365,12 +409,12 @@ export async function getAllContentPaths(language: Locale) {
   if (loc && Object.keys(loc).length) {
     return Object.entries(loc).flatMap(([ct, slugs]) => slugs.map((slug) => ({ contentType: ct, slug: [slug] })));
   }
-  const localeDir = path.join(CONTENT_ROOT, language);
+  const localeDir = safeJoin(CONTENT_ROOT, language);
   if (!fs.existsSync(localeDir)) return [];
   const entries = fs.readdirSync(localeDir, { withFileTypes: true });
   const contentTypeDirs = entries.filter((entry) => entry.isDirectory());
   const paths = contentTypeDirs.flatMap((entry) => {
-    const segments = getSlugsFromDirectory(path.join(localeDir, entry.name));
+    const segments = getSlugsFromDirectory(safeJoin(localeDir, entry.name));
     return segments.map((slug) => ({ contentType: entry.name, slug }));
   });
   return paths;
